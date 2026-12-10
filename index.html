@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Tap Tap Game - Telegram Mini App</title>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #0f172a 0%, #1e1b4b 100%);
+      color: #ffffff;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      overflow: hidden;
+    }
+
+    /* Top Header / User Info */
+    .header {
+      width: 100%;
+      padding: 16px 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(10px);
+    }
+
+    .user-info {
+      font-size: 14px;
+      color: #cbd5e1;
+    }
+
+    .user-info span {
+      color: #38bdf8;
+      font-weight: 600;
+    }
+
+    /* Score Display */
+    .score-board {
+      text-align: center;
+      margin-top: 16px;
+    }
+
+    .score-label {
+      font-size: 14px;
+      color: #94a3b8;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .score-value {
+      font-size: 46px;
+      font-weight: 800;
+      color: #facc15;
+      text-shadow: 0 0 20px rgba(250, 204, 21, 0.35);
+      margin-top: 4px;
+    }
+
+    /* Tap Button Area */
+    .tap-area {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+      width: 100%;
+    }
+
+    .tap-button {
+      width: 210px;
+      height: 210px;
+      border-radius: 50%;
+      border: 6px solid rgba(250, 204, 21, 0.45);
+      background: radial-gradient(circle at 35% 30%, #fde047, #eab308 70%, #ca8a04);
+      box-shadow: 0 12px 35px rgba(234, 179, 8, 0.45), inset 0 -8px 18px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+      position: relative;
+    }
+
+    .tap-button:active {
+      transform: scale(0.93);
+      box-shadow: 0 5px 15px rgba(234, 179, 8, 0.3);
+    }
+
+    .tap-icon {
+      font-size: 64px;
+      line-height: 1;
+    }
+
+    .tap-text {
+      margin-top: 8px;
+      font-size: 15px;
+      font-weight: 700;
+      color: #1e293b;
+    }
+
+    /* Floating +1 text */
+    .floating-plus {
+      position: absolute;
+      font-size: 26px;
+      font-weight: 800;
+      color: #fef08a;
+      pointer-events: none;
+      animation: floatUp 0.8s ease-out forwards;
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
+    }
+
+    @keyframes floatUp {
+      0% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translateY(-90px) scale(1.25);
+      }
+    }
+
+    /* Bottom Energy & Boost Bar */
+    .footer {
+      width: 100%;
+      max-width: 420px;
+      padding: 18px 20px 26px;
+    }
+
+    .energy-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+      margin-bottom: 8px;
+      color: #e2e8f0;
+    }
+
+    .energy-bar-bg {
+      width: 100%;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 14px;
+    }
+
+    .energy-bar-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #22c55e, #a3e635);
+      border-radius: 999px;
+      transition: width 0.15s ease;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      transition: background 0.15s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.2);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header -->
+  <div class="header">
+    <div class="user-info">প্লেয়ার: <span id="username">Guest</span></div>
+    <div class="user-info">ট্যাপ পাওয়ার: <span id="tapPowerDisplay">+1</span></div>
+  </div>
+
+  <!-- Score Board -->
+  <div class="score-board">
+    <div class="score-label">মোট কয়েন</div>
+    <div class="score-value" id="scoreDisplay">0</div>
+  </div>
+
+  <!-- Tap Button -->
+  <div class="tap-area" id="tapArea">
+    <button class="tap-button" id="tapBtn">
+      <div class="tap-icon">🪙</div>
+      <div class="tap-text">ট্যাপ করুন!</div>
+    </button>
+  </div>
+
+  <!-- Footer Energy & Upgrade -->
+  <div class="footer">
+    <div class="energy-header">
+      <span>⚡ এনার্জি</span>
+      <span><strong id="energyDisplay">100</strong> / <span id="maxEnergyDisplay">100</span></span>
+    </div>
+    <div class="energy-bar-bg">
+      <div class="energy-bar-fill" id="energyBar
